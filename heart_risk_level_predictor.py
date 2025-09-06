@@ -1,0 +1,45 @@
+from flask import Flask,render_template,request
+import joblib
+import numpy as np
+
+model=joblib.load('heart_risk_regression.sav')
+model_poly=joblib.load('model_poly.sav')
+model_qntl_data=joblib.load('model_qntl_data.sav')
+model_qntl_target=joblib.load('model_qntl_target.sav')
+
+app=Flask(__name__) #application
+
+@app.route('/')
+def index():
+
+	return render_template('patient_details.html')
+
+@app.route('/getresults',methods=['POST'])
+def getresults():
+
+	result=request.form 
+
+	name=result['name']
+	gender=float(result['gender'])
+	age=float(result['age'])
+	tc=float(result['tc'])
+	hdl=float(result['hdl'])
+	sbp=float(result['sbp'])
+	smoke=float(result['smoke'])
+	bpm=float(result['bpm'])
+	diab=float(result['diab'])
+
+	test_data=np.array([gender,age,tc,hdl,smoke,bpm,diab]).reshape(1,-1)
+
+	test_data=model_qntl_data.transform(test_data)
+	test_data=model_poly.transform(test_data)
+
+	prediction=model.predict(test_data)
+
+	prediction1=model_qntl_target.inverse_transform(prediction)
+
+	resultDict={"name":name,"risk":round(prediction1[0][0],2)}
+
+	return render_template('patient_results.html',results=resultDict)
+
+app.run(debug=True)
